@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sanke Game</title>
+    <style>
+        #screen {
+            border: 2px solid black;
+        }
+
+        #display {
+            margin: auto;
+        }
+
+        #status-painel {
+            width: 300px;
+            height: 400px;
+            vertical-align: top;
+        }
+
+        td {
+            padding: 64px;
+        }
+    </style>
+</head>
+
+<body>
+    <table id="display">
+        <thead>
+            <tr>
+                <th>Game</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <canvas width="410" height="410" id="screen"></canvas>
+                </td>
+                <td id="status-painel">
+                    Status: <span id="status">Pressione R para iniciar</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <script>
+        const screen = document.querySelector("#screen");
+        const context = screen.getContext("2d");
+        const snake = [[20, 20]];
+        let dir = [10, 0];
+        let lastKey;
+        let changingDirection = false;
+        let gameloop;
+
+        const KEYS = ["ArrowRight", "ArrowDown", "ArrowUp", "ArrowLeft"];
+
+        function invalidMoviment(keyPressed) {
+            if (!lastKey) {
+                return false;
+            }
+            if (keyPressed == "ArrowRight" && lastKey == "ArrowLeft") {
+                return true;
+            }
+            if (keyPressed == "ArrowLeft" && lastKey == "ArrowRight") {
+                return true;
+            }
+            if (keyPressed == "ArrowUp" && lastKey == "ArrowDown") {
+                return true;
+            }
+            if (keyPressed == "ArrowDown" && lastKey == "ArrowUp") {
+                return true;
+            }
+            return false;
+        }
+
+        function isDeath(snake) {
+            const [x, y] = snake[0];
+            return x >= screen.width - 10
+                || y >= screen.height - 10
+                || x <= 0
+                || y <= 0;
+        }
+
+        function renderGameStatus() {
+            const status = document.querySelector("#status");
+            if (gameloop === undefined) {
+                status.innerHTML = "Fim de Jogo!<br>Pressione R para iniciar";
+            } else {
+                status.innerHTML = "Em jogo";
+            }
+        }
+
+        function init() {
+            const snake = [[20, 20]];
+            dir = [10, 0];
+            lastKey = undefined;
+            changingDirection = false;
+            gameloop = setInterval(() => {
+                if (isDeath(snake)) {
+                    clearInterval(gameloop);
+                    gameloop = undefined;
+                }
+                renderGameStatus();
+                context.clearRect(0, 0, screen.width, screen.height);
+                const [dx, dy] = dir;
+                let [x, y] = snake[0];
+                x += dx;
+                y += dy;
+                snake[0] = [x, y];
+                changingDirection = false;
+                context.fillRect(x, y, 10, 10);
+            }, 250);
+        }
+
+        addEventListener("keydown", (event) => {
+            if (event.key == "r" && gameloop === undefined) {
+                init();
+                return;
+            }
+            if (!KEYS.includes(event.key)) {
+                return;
+            }
+            if (invalidMoviment(event.key)) {
+                return;
+            }
+            if (changingDirection) {
+                return;
+            }
+            switch (event.key) {
+                case "ArrowRight":
+                    dir = [10, 0];
+                    break;
+                case "ArrowDown":
+                    dir = [0, 10];
+                    break;
+                case "ArrowUp":
+                    dir = [0, -10];
+                    break;
+                case "ArrowLeft":
+                    dir = [-10, 0];
+                    break;
+            }
+            changingDirection = true;
+            lastKey = event.key;
+        });
+    </script>
+</body>
+
+</html>
