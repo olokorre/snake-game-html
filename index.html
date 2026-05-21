@@ -48,11 +48,13 @@
     <script>
         const screen = document.querySelector("#screen");
         const context = screen.getContext("2d");
-        const snake = [[20, 20]];
+        let snake = [[60, 20], [50, 20], [40, 20]];
+
+        let apple = undefined;
         let dir = [10, 0];
-        let lastKey;
+        let lastKey = "ArrowRight";
         let changingDirection = false;
-        let gameloop;
+        let gameloop = undefined;
 
         const KEYS = ["ArrowRight", "ArrowDown", "ArrowUp", "ArrowLeft"];
 
@@ -77,40 +79,85 @@
 
         function isDeath(snake) {
             const [x, y] = snake[0];
-            return x >= screen.width - 10
-                || y >= screen.height - 10
-                || x <= 0
-                || y <= 0;
+            const wallColision = x >= screen.width - 9
+                || y >= screen.height - 9
+                || x <= -1
+                || y <= -1;
+            const bodyColigion = snake.slice(1).some(part => {
+                return part[0] === x && part[1] === y;
+            });
+            return wallColision || bodyColigion;
         }
 
-        function renderGameStatus() {
+        function getRandomInt(max) {
+            return Math.floor(Math.random() * max);
+        }
+
+        function spawnApple() {
+            const x = getRandomInt(screen.width / 10) * 10;
+            const y = getRandomInt(screen.height / 10) * 10;
+            return [x, y];
+        }
+
+        function processEat(snake) {
+            const [ax, ay] = apple;
+            const [sx, sy] = snake[0];
+            if (ax == sx && ay == sy) {
+                const [lx, ly] = snake[snake.length - 1];
+                snake.push([lx, ly]);
+                apple = undefined;
+            }
+        }
+
+        function renderGameStatus(snake) {
             const status = document.querySelector("#status");
             if (gameloop === undefined) {
                 status.innerHTML = "Fim de Jogo!<br>Pressione R para iniciar";
             } else {
                 status.innerHTML = "Em jogo";
+                status.innerHTML += `<br>Tamanho: ${snake.length}`;
+                status.innerHTML += `<br>Cabeça: (${snake[0][0]}, ${snake[0][1]})`;
+                if (apple) {
+                    status.innerHTML += `<br>Maça: (${apple[0]}, ${apple[1]})`;
+                }
             }
         }
 
         function init() {
-            const snake = [[20, 20]];
+            snake = [[60, 20], [50, 20], [40, 20]];
             dir = [10, 0];
-            lastKey = undefined;
+            lastKey = "ArrowRight";
             changingDirection = false;
+            apple = undefined;
             gameloop = setInterval(() => {
+                if (!apple) {
+                    apple = spawnApple();
+                }
+                processEat(snake);
                 if (isDeath(snake)) {
                     clearInterval(gameloop);
                     gameloop = undefined;
                 }
-                renderGameStatus();
+                renderGameStatus(snake);
                 context.clearRect(0, 0, screen.width, screen.height);
                 const [dx, dy] = dir;
-                let [x, y] = snake[0];
-                x += dx;
-                y += dy;
+                let [x, y] = [snake[0][0] + dx, snake[0][1] + dy];
+                for (let i = snake.length - 1; i > 0; i--) {
+                    snake[i] = snake[i - 1];
+                }
                 snake[0] = [x, y];
                 changingDirection = false;
-                context.fillRect(x, y, 10, 10);
+                if (apple) {
+                    context.fillStyle = "green";
+                    context.fillRect(apple[0], apple[1], 10, 10);
+                }
+                for (let i = 0; i < snake.length; i++) {
+                    const ratio = i / (snake.length - 1 || 1);
+                    const red = 255;
+                    const green = Math.floor(165 * ratio);
+                    context.fillStyle = `rgb(${red}, ${green}, 0)`;
+                    context.fillRect(snake[i][0], snake[i][1], 10, 10);
+                }
             }, 250);
         }
 
